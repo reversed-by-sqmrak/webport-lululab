@@ -1,0 +1,278 @@
+# web port, reversed from me.lululab.wk 1.0.0
+# the compile graph, the package and its checks live here
+
+default = ["webport"]
+
+[vars]
+TC = "${WK26_TC:-${MEOW_TC}}"
+# ios 6.1 sdk with the private frameworks and headers of the 6.x runtime
+SDK = "${WK26_SDK:-${THEOS}/sdks/iPhoneOS6.1.sdk}"
+# the media, movie and fix libraries were built against the 11.4 sdk with a 6.0 floor
+SDK11 = "${WK26_SDK11:-${THEOS}/sdks/iPhoneOS11.4.sdk}"
+THEOS_VENDOR = "${THEOS}/vendor"
+CXX_TC = "${WK26_CXX_TC:-/usr/bin}"
+CXX_HEADERS = "${WK26_CXX_HEADERS:-${THEOS}/sdks/iPhoneOS16.5.sdk/usr/include/c++/v1}"
+WEBKIT_HEADERS = "${WK26_WEBKIT_HEADERS:-vendor/webkit/Headers}"
+
+[slice.armv7]
+cc = "${TC}/clang"
+ar = "${TC}/llvm-ar"
+flags = ["-target", "arm-apple-darwin11", "-B", "${TC}", "-arch", "armv7",
+         "-miphoneos-version-min=6.0", "-isysroot", "${SDK}",
+         "-F${SDK}/System/Library/PrivateFrameworks", "-I${THEOS_VENDOR}/include"]
+
+# the media engine needs the webkit headers and a c++20 compiler
+[slice.armv7cxx]
+cc = "${CXX_TC}/clang"
+ar = "${CXX_TC}/llvm-ar"
+flags = ["-target", "arm-apple-darwin11", "-B", "${TC}", "-arch", "armv7",
+         "-miphoneos-version-min=6.0", "-isysroot", "${SDK11}",
+         "-I${THEOS_VENDOR}/include"]
+
+# the substrate tweak: loader, injection and app side features
+[target.tweak]
+slices = ["armv7"]
+output = "build/WK26.dylib"
+cflags = ["-fno-objc-arc", "-fblocks", "-Wall", "-Wextra", "-Wno-unused-parameter",
+          "-Wno-deprecated-declarations", "-O2", "-Isrc"]
+ldflags = ["-dynamiclib", "-install_name", "/Library/MobileSubstrate/DynamicLibraries/WK26.dylib",
+           "-Wl,-sdk_version,6.1", "-framework", "Foundation", "-framework", "UIKit", "-framework", "CoreGraphics",
+           "-framework", "CoreFoundation", "-lc++", "-Wl,-exported_symbols_list,exports/tweak.txt"]
+post = [["${TC}/ldid", "-S", "${out}"]]
+[[target.tweak.src]]
+files = [
+  "src/wk26_main.m",
+  "src/wk26_block.m",
+  "src/wk26_zoom.m",
+  "src/wk26_displace.m",
+  "src/wk26_notify.m",
+  "src/wk26_rebind.c",
+  "src/wk26_images.c",
+  "src/wk26_fonthook.c",
+  "src/wk26_sfnt.c",
+  "src/wk26_hosts.c",
+  "src/wk26_hostlist.c",
+  "src/wk26_ua.c",
+]
+
+[target.prefs]
+slices = ["armv7"]
+output = "build/WK26Prefs"
+cflags = ["-fno-objc-arc", "-fblocks", "-Wall", "-Wextra", "-Wno-unused-parameter",
+          "-Wno-deprecated-declarations", "-O2", "-Isrc", "-DAPI_AVAILABLE(...)="]
+ldflags = ["-dynamiclib", "-install_name", "/Library/PreferenceBundles/WK26Prefs.bundle/WK26Prefs",
+           "-Wl,-sdk_version,6.1", "-framework", "Foundation", "-framework", "UIKit", "-framework", "CoreGraphics",
+           "-framework", "Preferences", "${THEOS_VENDOR}/lib/libapplist.tbd", "-lc++", "-Wl,-exported_symbols_list,exports/prefs.txt"]
+post = [["${TC}/ldid", "-S", "${out}"]]
+[[target.prefs.src]]
+files = ["prefs/WK26Prefs.m", "src/wk26_ua.c"]
+
+# pass-through for the dlopen/dlsym/dispatch/CTFont calls the new webkit owns
+[target.interpose]
+slices = ["armv7"]
+output = "build/libWK26Interpose.dylib"
+cflags = ["-fno-objc-arc", "-fblocks", "-Wall", "-Wextra", "-Wno-unused-parameter",
+          "-Wno-deprecated-declarations", "-O2", "-Isrc", "-Isrc/interpose"]
+ldflags = ["-dynamiclib", "-install_name", "/var/wkd/libWK26Interpose.dylib",
+           "-Wl,-sdk_version,6.1", "-Wl,-compatibility_version,1.0.0", "-Wl,-current_version,1.0.0",
+           "-Lref/root/var/wkd", "-lWK26Stubs",
+           "-Wl,-exported_symbols_list,exports/interpose.txt"]
+post = [["${TC}/ldid", "-S", "${out}"]]
+[[target.interpose.src]]
+files = ["src/interpose/wk26_interpose.c"]
+
+# wtf, geolocation, memory, fonts and retro runtime categories
+[target.compat]
+slices = ["armv7"]
+output = "build/libWK26Compat.dylib"
+cflags = ["-fno-objc-arc", "-fblocks", "-Wall", "-Wextra", "-Wno-unused-parameter",
+          "-Wno-deprecated-declarations", "-O2", "-Isrc", "-Isrc/compat"]
+ldflags = ["-dynamiclib", "-install_name", "/var/wkd/libWK26Compat.dylib",
+           "-Wl,-sdk_version,6.1", "-lobjc", "-framework", "Foundation", "-framework", "CoreFoundation",
+           "-framework", "CFNetwork", "-framework", "CoreGraphics",
+           "-framework", "CoreText", "-framework", "UIKit",
+           "-Wl,-exported_symbols_list,exports/compat.txt"]
+post = [["${TC}/ldid", "-S", "${out}"]]
+[[target.compat.src]]
+files = [
+  "src/compat/wk26_wtf.c",
+  "src/compat/wk26_compat.m",
+  "src/compat/wk26_fonts.m",
+  "src/compat/wk26_memory.m",
+]
+
+# webkit behaviour patches, built against the 11.4 sdk with an ios 6 floor
+[target.fix]
+slices = ["armv7"]
+output = "build/libWK26Fix.dylib"
+cflags = ["-fno-objc-arc", "-fblocks", "-Wall", "-Wextra", "-Wno-unused-parameter",
+          "-Wno-deprecated-declarations", "-O2", "-Isrc", "-Isrc/fix"]
+ldflags = ["-dynamiclib", "-install_name", "/var/wkd/libWK26Fix.dylib",
+           "-Wl,-dylib_file,/var/wkd/libWK26Stubs.dylib:ref/root/var/wkd/libWK26Stubs.dylib",
+           "-Wl,-dylib_file,/var/wkd/libWK26Interpose.dylib:ref/root/var/wkd/libWK26Interpose.dylib",
+           "-Wl,-dylib_file,/var/wkd/WebKitLegacy.framework/WebKitLegacy:ref/root/var/wkd/WebKitLegacy.framework/WebKitLegacy",
+           "-Wl,-dylib_file,/var/wkd/libicu-wk26.dylib:ref/root/var/wkd/libicu-wk26.dylib",
+           "-Fref/root/var/wkd",
+           "ref/root/var/wkd/WebCore.framework/WebCore",
+           "ref/root/var/wkd/JavaScriptCore.framework/JavaScriptCore",
+           "-framework", "Foundation", "-framework", "CoreFoundation",
+           "-framework", "CoreGraphics", "-lobjc", "-lc++", "-lSystem",
+           "-Wl,-exported_symbols_list,exports/fix.txt"]
+post = [["${TC}/ldid", "-S", "${out}"]]
+[[target.fix.src]]
+files = ["src/fix/wk26_fix.c"]
+[target.fix.per_slice.armv7]
+vars = { SDK = "${SDK11}" }
+
+# ios 6 shims for newer webkit apis; semver 1.0.0 matches the reference
+[target.stubs]
+slices = ["armv7"]
+output = "build/libWK26Stubs.dylib"
+cflags = ["-fno-objc-arc", "-fblocks", "-Wall", "-Wextra", "-Wno-unused-parameter",
+          "-Wno-deprecated-declarations", "-O2", "-Isrc", "-Isrc/stubs"]
+ldflags = ["-dynamiclib", "-install_name", "/var/wkd/libWK26Stubs.dylib",
+           "-Wl,-sdk_version,6.1", "-Wl,-compatibility_version,1.0.0", "-Wl,-current_version,1.0.0",
+           "-Fref/root/var/wkd", "-lMobileGestalt",
+           "ref/root/var/wkd/JavaScriptCore.framework/JavaScriptCore",
+           "ref/root/var/wkd/WebCore.framework/WebCore",
+           "ref/root/var/wkd/WebKitLegacy.framework/WebKitLegacy",
+           "-framework", "Foundation", "-framework", "CoreFoundation",
+           "-framework", "QuartzCore", "-framework", "CoreText",
+           "-framework", "CoreGraphics", "-framework", "Security",
+           "-framework", "CFNetwork", "-framework", "MobileCoreServices",
+           "-framework", "OpenGLES", "-framework", "Accelerate", "-lobjc",
+           "-Wl,-exported_symbols_list,exports/stubs.txt"]
+post = [["${TC}/ldid", "-S", "${out}"]]
+[[target.stubs.src]]
+files = [
+  "src/stubs/stubs_system.m",
+  "src/stubs/stubs_constants.m",
+  "src/stubs/stubs_graphics.c",
+  "src/stubs/stubs_text.c",
+  "src/stubs/stubs_string.m",
+  "src/stubs/stubs_web.m",
+  "src/stubs/stubs_crypto.c",
+  "src/stubs/stubs_extra.c",
+]
+
+# native fullscreen movie presenter, built against the 11.4 sdk with an ios 6 floor
+[target.movie]
+slices = ["armv7"]
+output = "build/libWK26Movie.dylib"
+cflags = ["-fno-objc-arc", "-fblocks", "-Wall", "-Wextra", "-Wno-unused-parameter",
+          "-Wno-deprecated-declarations", "-O2", "-Isrc"]
+ldflags = ["-dynamiclib", "-install_name", "/var/wkd/libWK26Movie.dylib",
+           "-framework", "Foundation", "-framework", "UIKit", "-framework", "MediaPlayer",
+           "-framework", "AVFoundation", "-framework", "CoreMedia", "-framework", "CoreVideo",
+           "-framework", "QuartzCore", "-framework", "CoreGraphics",
+           "-lobjc", "-lSystem", "-framework", "CoreFoundation",
+           "-Wl,-exported_symbols_list,exports/movie.txt"]
+post = [["${TC}/ldid", "-S", "${out}"]]
+[[target.movie.src]]
+files = ["src/movie/WK26Movie.m"]
+[target.movie.per_slice.armv7]
+vars = { SDK = "${SDK11}" }
+
+# libvlc media engine, webp transcode and first frame capture
+[target.media]
+slices = ["armv7cxx"]
+output = "build/libWK26Media.dylib"
+cflags = ["-DNDEBUG", "-Wall", "-Wextra", "-Wno-unused-parameter",
+          "-Wno-deprecated-declarations", "-O2", "-Isrc", "-Isrc/media"]
+ldflags = ["-dynamiclib", "-install_name", "/var/wkd/libWK26Media.dylib",
+           "-Wl,-undefined,dynamic_lookup",
+           "-Wl,-dylib_file,/var/wkd/libWK26Stubs.dylib:ref/root/var/wkd/libWK26Stubs.dylib",
+           "-Wl,-dylib_file,/var/wkd/libWK26Interpose.dylib:ref/root/var/wkd/libWK26Interpose.dylib",
+           "-Wl,-dylib_file,/var/wkd/WebKitLegacy.framework/WebKitLegacy:ref/root/var/wkd/WebKitLegacy.framework/WebKitLegacy",
+           "-Wl,-dylib_file,/var/wkd/libicu-wk26.dylib:ref/root/var/wkd/libicu-wk26.dylib",
+           "-Fref/root/var/wkd", "-framework", "Foundation", "-framework", "CoreFoundation",
+           "-framework", "CoreGraphics", "-framework", "QuartzCore", "-framework", "AudioToolbox",
+           "-framework", "AVFoundation", "-framework", "ImageIO",
+           "-framework", "WebCore", "-framework", "JavaScriptCore",
+           "-lobjc", "-lc++", "-lSystem", "-Wl,-exported_symbols_list,exports/media.txt"]
+post = [["${TC}/ldid", "-S", "${out}"]]
+[[target.media.src]]
+files = ["src/media/wk26_media.mm"]
+cflags = ["-fno-objc-arc", "-fblocks", "-fno-rtti", "-std=c++20", "-nostdinc++",
+          "-isystem", "${CXX_HEADERS}", "-D_LIBCPP_DISABLE_AVAILABILITY",
+          "-include", "src/media/wk26_media_prelude.h",
+          "-I${WEBKIT_HEADERS}"]
+[[target.media.src]]
+files = ["src/media/wk26_webp.c", "src/media/wk26_imageio.c", "src/media/webp/src/dec/*.c",
+         "src/media/webp/src/dsp/*.c", "src/media/webp/src/utils/*.c"]
+cflags = ["-Isrc/media/webp"]
+
+# the complete package, replacing only the libraries reconstructed here
+[deb.webport]
+output = "build/me.lululab.wk_1.0.0_iphoneos-arm.deb"
+control = "packaging/DEBIAN/control"
+forbid_setuid = true
+require = [
+  "Library/MobileSubstrate/DynamicLibraries/WK26.dylib",
+  "Library/PreferenceBundles/WK26Prefs.bundle/WK26Prefs",
+  "var/wkd/libWK26Compat.dylib", "var/wkd/libWK26Fix.dylib",
+  "var/wkd/libWK26Interpose.dylib", "var/wkd/libWK26Media.dylib",
+  "var/wkd/libWK26Movie.dylib", "var/wkd/libWK26Stubs.dylib",
+  "var/wkd/WebCore.framework/WebCore", "var/wkd/JavaScriptCore.framework/JavaScriptCore",
+  "var/wkd/WebKitLegacy.framework/WebKitLegacy", "var/wkd/libicu-wk26.dylib",
+  "DEBIAN/control", "DEBIAN/md5sums",
+]
+
+[[deb.webport.tree]]
+from = "data/Library"
+to = "Library"
+
+[[deb.webport.tree]]
+from = "vendor/wkd"
+to = "var/wkd"
+
+[[deb.webport.file]]
+from = "build/WK26.dylib"
+to = "Library/MobileSubstrate/DynamicLibraries/WK26.dylib"
+mode = "755"
+
+[[deb.webport.file]]
+from = "build/WK26Prefs"
+to = "Library/PreferenceBundles/WK26Prefs.bundle/WK26Prefs"
+mode = "755"
+
+[[deb.webport.file]]
+from = "build/libWK26Compat.dylib"
+to = "var/wkd/libWK26Compat.dylib"
+mode = "755"
+
+[[deb.webport.file]]
+from = "build/libWK26Fix.dylib"
+to = "var/wkd/libWK26Fix.dylib"
+mode = "755"
+
+[[deb.webport.file]]
+from = "build/libWK26Interpose.dylib"
+to = "var/wkd/libWK26Interpose.dylib"
+mode = "755"
+
+[[deb.webport.file]]
+from = "build/libWK26Media.dylib"
+to = "var/wkd/libWK26Media.dylib"
+mode = "755"
+
+[[deb.webport.file]]
+from = "build/libWK26Movie.dylib"
+to = "var/wkd/libWK26Movie.dylib"
+mode = "755"
+
+[[deb.webport.file]]
+from = "build/libWK26Stubs.dylib"
+to = "var/wkd/libWK26Stubs.dylib"
+mode = "755"
+
+[test.fix-site]
+src = ["tests/fix_site.c"]
+sanitize = "address,undefined"
+cflags = ["-std=c99", "-Isrc/fix", "-Wall", "-Wextra"]
+
+# portable parts of the tweak: host lists, user agent, sfnt scanning and sbix trim
+[test.core]
+src = ["tests/test_core.c", "src/wk26_hosts.c", "src/wk26_hostlist.c", "src/wk26_ua.c", "src/wk26_sfnt.c"]
+sanitize = "address,undefined"
+cflags = ["-std=c99", "-D_GNU_SOURCE", "-Wall", "-Wextra", "-Isrc"]

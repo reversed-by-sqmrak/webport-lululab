@@ -1,0 +1,11 @@
+# libWK26Interpose.dylib
+## links
+/var/wkd/libWK26Interpose.dylib
+/var/wkd/libWK26Stubs.dylib
+/usr/lib/libSystem.B.dylib
+## exports
+_CTFontCreateWithFontDescriptor
+_CTFontDescriptorCreateMatchingFontDescriptors
+_dispatch_source_create
+_dlopen
+_dlsym

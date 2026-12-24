@@ -1,0 +1,3 @@
+owner=me.lululab.wk
+name=Web Port
+reason=Web Port runs the Wi-Fi captive-portal sheet on modern WebKit, whose HTTPS needs TLS 1.2+

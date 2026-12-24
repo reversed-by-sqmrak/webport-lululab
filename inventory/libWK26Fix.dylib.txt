@@ -1,0 +1,12 @@
+# libWK26Fix.dylib
+## links
+/var/wkd/libWK26Fix.dylib
+/var/wkd/WebCore.framework/WebCore
+/var/wkd/JavaScriptCore.framework/JavaScriptCore
+/System/Library/Frameworks/Foundation.framework/Foundation
+/System/Library/Frameworks/CoreFoundation.framework/CoreFoundation
+/System/Library/Frameworks/CoreGraphics.framework/CoreGraphics
+/usr/lib/libobjc.A.dylib
+/usr/lib/libc++.1.dylib
+/usr/lib/libSystem.B.dylib
+## exports

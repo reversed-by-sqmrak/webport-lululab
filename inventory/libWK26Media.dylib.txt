@@ -1,0 +1,20 @@
+# libWK26Media.dylib
+## links
+/var/wkd/libWK26Media.dylib
+/usr/lib/libobjc.A.dylib
+/System/Library/Frameworks/Foundation.framework/Foundation
+/System/Library/Frameworks/CoreFoundation.framework/CoreFoundation
+/var/wkd/WebCore.framework/WebCore
+/var/wkd/JavaScriptCore.framework/JavaScriptCore
+/System/Library/Frameworks/CoreGraphics.framework/CoreGraphics
+/System/Library/Frameworks/QuartzCore.framework/QuartzCore
+/System/Library/Frameworks/AudioToolbox.framework/AudioToolbox
+/System/Library/Frameworks/AVFoundation.framework/AVFoundation
+/System/Library/Frameworks/ImageIO.framework/ImageIO
+/usr/lib/libc++.1.dylib
+/usr/lib/libSystem.B.dylib
+## exports
+__ZGVZN7WebCore17FirstFrameCapture9singletonEvE7capture
+__ZN3WTF22ScopedLambdaRefFunctorIFbvEZNS_9Condition18waitUntilUncheckedINS_4LockEEEbRT_RKNS_24TimeWithDynamicClockTypeEEUlvE_E12implFunctionEPv
+__ZN3WTF22ScopedLambdaRefFunctorIFvvEZNS_9Condition18waitUntilUncheckedINS_4LockEEEbRT_RKNS_24TimeWithDynamicClockTypeEEUlvE0_E12implFunctionEPv
+__ZZN7WebCore17FirstFrameCapture9singletonEvE7capture

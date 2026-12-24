@@ -1,0 +1,24 @@
+# build outputs
+build/
+*.deb
+*.Packages
+*.ipa
+
+# imported reference package and prebuilt webkit
+/ref/
+/vendor/wkd/
+
+# ida dumps
+/re/
+*.ida.log
+
+# objects / archives
+*.o
+*.a
+*.d
+
+# runtime noise
+*.log
+__pycache__/
+*.pyc
+.DS_Store

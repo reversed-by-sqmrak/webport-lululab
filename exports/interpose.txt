@@ -1,0 +1,5 @@
+_CTFontCreateWithFontDescriptor
+_CTFontDescriptorCreateMatchingFontDescriptors
+_dispatch_source_create
+_dlopen
+_dlsym

@@ -1,0 +1,19 @@
+# WK26Prefs
+## links
+/Library/PreferenceBundles/WK26Prefs.bundle/WK26Prefs
+/usr/lib/libobjc.A.dylib
+/System/Library/Frameworks/Foundation.framework/Foundation
+/System/Library/Frameworks/CoreFoundation.framework/CoreFoundation
+/System/Library/Frameworks/UIKit.framework/UIKit
+/System/Library/Frameworks/CoreGraphics.framework/CoreGraphics
+/System/Library/PrivateFrameworks/Preferences.framework/Preferences
+/usr/lib/libapplist.dylib
+/usr/lib/libc++.1.dylib
+/usr/lib/libSystem.B.dylib
+## exports
+_OBJC_CLASS_$_WK26AppListController
+_OBJC_CLASS_$_WK26RootListController
+_OBJC_CLASS_$_WK26UserAgentController
+_OBJC_METACLASS_$_WK26AppListController
+_OBJC_METACLASS_$_WK26RootListController
+_OBJC_METACLASS_$_WK26UserAgentController

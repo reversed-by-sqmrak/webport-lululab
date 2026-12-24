@@ -1,0 +1,21 @@
+# WK26.dylib
+## links
+/Library/MobileSubstrate/DynamicLibraries/WK26.dylib
+/usr/lib/libobjc.A.dylib
+/System/Library/Frameworks/Foundation.framework/Foundation
+/System/Library/Frameworks/CoreFoundation.framework/CoreFoundation
+/System/Library/Frameworks/UIKit.framework/UIKit
+/System/Library/Frameworks/CoreGraphics.framework/CoreGraphics
+/usr/lib/libc++.1.dylib
+/usr/lib/libSystem.B.dylib
+## exports
+_OBJC_CLASS_$_WK26BlockProtocol
+_OBJC_CLASS_$_WK26PageZoomPanel
+_OBJC_METACLASS_$_WK26BlockProtocol
+_OBJC_METACLASS_$_WK26PageZoomPanel
+_wk26_install_page_zoom
+_wkd_displace
+_wkn_purge_old_observers
+_wkn_rejected
+_wkn_watch_registrations
+_wkrb_rebind

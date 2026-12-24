@@ -1,0 +1,12 @@
+Package: me.lululab.wk
+Section: Tweaks
+Installed-Size: 93124
+Maintainer: lululab
+Architecture: iphoneos-arm
+Version: 1.0.0
+Depends: firmware (>= 6.0), firmware (<< 8.0), mobilesubstrate, preferenceloader, applist, me.lululab.prefs, me.lululab.stbridge (>= 1.0.0) | com.skyglow.tlsfix, libssl3 (>= 3.0.0), me.lululab.libvlc
+Recommends: com.ps.emojiportlegacy
+Conflicts: cy+cpu.arm64
+Description: Bring today's web back to your iOS 6 device. Sites that stopped loading or look broken in Safari work again. Very heavy web apps can still crash the browser, since memory is limited.
+Name: Web Port
+Author: lululab
