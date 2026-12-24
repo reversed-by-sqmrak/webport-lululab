@@ -69,13 +69,14 @@ files = ["prefs/WK26Prefs.m", "src/wk26_ua.c"]
 
 # pass-through for the dlopen/dlsym/dispatch/CTFont calls the new webkit owns
 [target.interpose]
+needs = ["stubs"]
 slices = ["armv7"]
 output = "build/libWK26Interpose.dylib"
 cflags = ["-fno-objc-arc", "-fblocks", "-Wall", "-Wextra", "-Wno-unused-parameter",
           "-Wno-deprecated-declarations", "-O2", "-Isrc", "-Isrc/interpose"]
 ldflags = ["-dynamiclib", "-install_name", "/var/wkd/libWK26Interpose.dylib",
            "-Wl,-sdk_version,6.1", "-Wl,-compatibility_version,1.0.0", "-Wl,-current_version,1.0.0",
-           "-Lref/root/var/wkd", "-lWK26Stubs",
+           "build/libWK26Stubs.dylib",
            "-Wl,-exported_symbols_list,exports/interpose.txt"]
 post = [["${TC}/ldid", "-S", "${out}"]]
 [[target.interpose.src]]
@@ -103,18 +104,19 @@ files = [
 
 # webkit behaviour patches, built against the 11.4 sdk with an ios 6 floor
 [target.fix]
+needs = ["interpose"]
 slices = ["armv7"]
 output = "build/libWK26Fix.dylib"
 cflags = ["-fno-objc-arc", "-fblocks", "-Wall", "-Wextra", "-Wno-unused-parameter",
           "-Wno-deprecated-declarations", "-O2", "-Isrc", "-Isrc/fix"]
 ldflags = ["-dynamiclib", "-install_name", "/var/wkd/libWK26Fix.dylib",
-           "-Wl,-dylib_file,/var/wkd/libWK26Stubs.dylib:ref/root/var/wkd/libWK26Stubs.dylib",
-           "-Wl,-dylib_file,/var/wkd/libWK26Interpose.dylib:ref/root/var/wkd/libWK26Interpose.dylib",
-           "-Wl,-dylib_file,/var/wkd/WebKitLegacy.framework/WebKitLegacy:ref/root/var/wkd/WebKitLegacy.framework/WebKitLegacy",
-           "-Wl,-dylib_file,/var/wkd/libicu-wk26.dylib:ref/root/var/wkd/libicu-wk26.dylib",
-           "-Fref/root/var/wkd",
-           "ref/root/var/wkd/WebCore.framework/WebCore",
-           "ref/root/var/wkd/JavaScriptCore.framework/JavaScriptCore",
+           "-Wl,-dylib_file,/var/wkd/libWK26Stubs.dylib:build/libWK26Stubs.dylib",
+           "-Wl,-dylib_file,/var/wkd/libWK26Interpose.dylib:build/libWK26Interpose.dylib",
+           "-Wl,-dylib_file,/var/wkd/WebKitLegacy.framework/WebKitLegacy:vendor/wkd/WebKitLegacy.framework/WebKitLegacy",
+           "-Wl,-dylib_file,/var/wkd/libicu-wk26.dylib:vendor/wkd/libicu-wk26.dylib",
+           "-Fvendor/wkd",
+           "vendor/wkd/WebCore.framework/WebCore",
+           "vendor/wkd/JavaScriptCore.framework/JavaScriptCore",
            "-framework", "Foundation", "-framework", "CoreFoundation",
            "-framework", "CoreGraphics", "-lobjc", "-lc++", "-lSystem",
            "-Wl,-exported_symbols_list,exports/fix.txt"]
@@ -132,10 +134,10 @@ cflags = ["-fno-objc-arc", "-fblocks", "-Wall", "-Wextra", "-Wno-unused-paramete
           "-Wno-deprecated-declarations", "-O2", "-Isrc", "-Isrc/stubs"]
 ldflags = ["-dynamiclib", "-install_name", "/var/wkd/libWK26Stubs.dylib",
            "-Wl,-sdk_version,6.1", "-Wl,-compatibility_version,1.0.0", "-Wl,-current_version,1.0.0",
-           "-Fref/root/var/wkd", "-lMobileGestalt",
-           "ref/root/var/wkd/JavaScriptCore.framework/JavaScriptCore",
-           "ref/root/var/wkd/WebCore.framework/WebCore",
-           "ref/root/var/wkd/WebKitLegacy.framework/WebKitLegacy",
+           "-Fvendor/wkd", "-lMobileGestalt",
+           "vendor/wkd/JavaScriptCore.framework/JavaScriptCore",
+           "vendor/wkd/WebCore.framework/WebCore",
+           "vendor/wkd/WebKitLegacy.framework/WebKitLegacy",
            "-framework", "Foundation", "-framework", "CoreFoundation",
            "-framework", "QuartzCore", "-framework", "CoreText",
            "-framework", "CoreGraphics", "-framework", "Security",
@@ -174,18 +176,26 @@ files = ["src/movie/WK26Movie.m"]
 vars = { SDK = "${SDK11}" }
 
 # libvlc media engine, webp transcode and first frame capture
+# media uses a separate compiler slice and links against both armv7 libraries
+[step.media-libs]
+needs = ["interpose"]
+run = [["${TC}/lipo", "build/libWK26Stubs.dylib", "-verify_arch", "armv7"],
+       ["${TC}/lipo", "build/libWK26Interpose.dylib", "-verify_arch", "armv7"]]
+stamp = "build/media-libs.stamp"
+
 [target.media]
+needs = ["media-libs"]
 slices = ["armv7cxx"]
 output = "build/libWK26Media.dylib"
 cflags = ["-DNDEBUG", "-Wall", "-Wextra", "-Wno-unused-parameter",
           "-Wno-deprecated-declarations", "-O2", "-Isrc", "-Isrc/media"]
 ldflags = ["-dynamiclib", "-install_name", "/var/wkd/libWK26Media.dylib",
            "-Wl,-undefined,dynamic_lookup",
-           "-Wl,-dylib_file,/var/wkd/libWK26Stubs.dylib:ref/root/var/wkd/libWK26Stubs.dylib",
-           "-Wl,-dylib_file,/var/wkd/libWK26Interpose.dylib:ref/root/var/wkd/libWK26Interpose.dylib",
-           "-Wl,-dylib_file,/var/wkd/WebKitLegacy.framework/WebKitLegacy:ref/root/var/wkd/WebKitLegacy.framework/WebKitLegacy",
-           "-Wl,-dylib_file,/var/wkd/libicu-wk26.dylib:ref/root/var/wkd/libicu-wk26.dylib",
-           "-Fref/root/var/wkd", "-framework", "Foundation", "-framework", "CoreFoundation",
+           "-Wl,-dylib_file,/var/wkd/libWK26Stubs.dylib:build/libWK26Stubs.dylib",
+           "-Wl,-dylib_file,/var/wkd/libWK26Interpose.dylib:build/libWK26Interpose.dylib",
+           "-Wl,-dylib_file,/var/wkd/WebKitLegacy.framework/WebKitLegacy:vendor/wkd/WebKitLegacy.framework/WebKitLegacy",
+           "-Wl,-dylib_file,/var/wkd/libicu-wk26.dylib:vendor/wkd/libicu-wk26.dylib",
+           "-Fvendor/wkd", "-framework", "Foundation", "-framework", "CoreFoundation",
            "-framework", "CoreGraphics", "-framework", "QuartzCore", "-framework", "AudioToolbox",
            "-framework", "AVFoundation", "-framework", "ImageIO",
            "-framework", "WebCore", "-framework", "JavaScriptCore",

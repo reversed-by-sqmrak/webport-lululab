@@ -40,15 +40,10 @@ the package also copies the prebuilt `vendor/wkd` webkit and icu, the settings f
 the rebuilt binaries into the reference layout.
 
 `vendor/webkit/Headers` carries the WebKit 621.2.4 headers the media engine compiles against.
-`vendor/wkd` and `ref/root` are not in the repository: `tools/import-reference.sh` creates them
-from the reference deb. `re/` is written by `tools/ida-dump.sh` and is not tracked. `exports`,
-`symbols` and `inventory` hold the reference export, import and link lists.
+the repository includes the prebuilt frameworks, icu and its data in `vendor/wkd`.
+`exports`, `symbols` and `inventory` hold the reference export, import and link lists.
 
 ## build
-
-`tools/import-reference.sh /path/to/me.lululab.wk_1.0.0_iphoneos-arm.deb` unpacks the reference
-package and imports the upstream webkit and icu. the path comes from `WK26_REFERENCE_DEB` when
-no argument is given.
 
 `THEOS` must point at the theos tree with the toolchain, headers and the ios 11.4 sdk.
 `WK26_SDK` must point at the ios 6.1 armv7 sdk when `${THEOS}/sdks/iPhoneOS6.1.sdk` is not that
@@ -57,7 +52,6 @@ to `/usr/bin` and `WK26_CXX_HEADERS` to `${THEOS}/sdks/iPhoneOS16.5.sdk/usr/incl
 webkit headers are in `vendor/webkit/Headers`; `WK26_WEBKIT_HEADERS` can point at another tree.
 
 ```sh
-tools/import-reference.sh /path/to/me.lululab.wk_1.0.0_iphoneos-arm.deb
 meow build
 meow test
 ```
@@ -67,13 +61,15 @@ meow test
 
 ## checks
 
-the export tries, linked libraries and package layout are compared with the reference:
+check exports against the lists in the repository. only the link and package comparisons
+need the original deb.
 
 ```sh
 tools/check-exports.sh
+export WK26_REFERENCE_DEB=/path/to/me.lululab.wk_1.0.0_iphoneos-arm.deb
+tools/import-reference.sh
 tools/check-links.sh
-WK26_REFERENCE_DEB=/path/to/me.lululab.wk_1.0.0_iphoneos-arm.deb \
-    python3 tools/check-package.py build/me.lululab.wk_1.0.0_iphoneos-arm.deb
+python3 tools/check-package.py build/me.lululab.wk_1.0.0_iphoneos-arm.deb
 ```
 
 `check-package.py` also takes `--reference` instead of the environment variable. `meow test`

@@ -3,9 +3,8 @@
 this project reconstructs `me.lululab.wk_1.0.0_iphoneos-arm.deb`: webkit 621.2.4 for ios 6
 on armv7.
 
-the reference package is an input, not part of the repository. `tools/import-reference.sh`
-unpacks it into `ref/root` and copies the upstream webkit and icu from `var/wkd` into
-`vendor/wkd`. the deb comes from the first argument or `WK26_REFERENCE_DEB`.
+the original deb is only needed for comparison. `tools/import-reference.sh` unpacks it
+into `ref/root`. pass the path as the first argument or set `WK26_REFERENCE_DEB`.
 
 ## what is prebuilt
 

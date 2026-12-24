@@ -4,9 +4,8 @@ build/
 *.Packages
 *.ipa
 
-# imported reference package and prebuilt webkit
+# imported reference package
 /ref/
-/vendor/wkd/
 
 # ida dumps
 /re/
