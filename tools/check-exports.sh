@@ -24,7 +24,7 @@ check() {
     fi
     actual="$(mktemp)"
     "$dyldinfo" -export "$binary" 2>/dev/null | tail -n +2 | awk '{print $2}' | sort > "$actual"
-    if ! diff -u "$expected" "$actual"; then
+    if ! sort "$expected" | diff -u - "$actual"; then
         failed=1
     else
         echo "$name: $(wc -l < "$expected") exports match"
